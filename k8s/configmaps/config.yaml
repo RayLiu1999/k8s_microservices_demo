@@ -1,0 +1,27 @@
+# ConfigMap - 配置管理
+#
+# 業界實踐：
+# - 將配置與程式碼分離
+# - 不同環境使用不同的 ConfigMap
+# - 敏感資訊使用 Secret 而不是 ConfigMap
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: microservices-config
+  namespace: microservices
+  labels:
+    app: microservices
+data:
+  # 通用配置
+  DEBUG: "false"
+  LOG_LEVEL: "INFO"
+  
+  # Redis 配置
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  
+  # 服務發現配置（K8s 內部 DNS）
+  USER_SERVICE_URL: "http://user-service:8001"
+  PRODUCT_SERVICE_URL: "http://product-service:8002"
+  ORDER_SERVICE_URL: "http://order-service:8003"

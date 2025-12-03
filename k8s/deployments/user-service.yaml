@@ -1,0 +1,116 @@
+# User Service Deployment
+#
+# Deployment 是 K8s 中最常用的工作負載資源：
+# - 管理 Pod 的副本數量
+# - 支持滾動更新
+# - 自動處理 Pod 故障
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: microservices
+  labels:
+    app: user-service
+    version: v1
+spec:
+  # 副本數量（可以根據負載調整）
+  replicas: 2
+  
+  # 選擇器：定義 Deployment 管理哪些 Pod
+  selector:
+    matchLabels:
+      app: user-service
+  
+  # 更新策略
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # 更新時最多額外創建 1 個 Pod
+      maxUnavailable: 0  # 更新時不允許有 Pod 不可用
+  
+  # Pod 模板
+  template:
+    metadata:
+      labels:
+        app: user-service
+        version: v1
+      annotations:
+        # Prometheus 監控註解
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: user-service
+          image: user-service:latest
+          imagePullPolicy: Never  # 使用本地映像
+          
+          ports:
+            - containerPort: 8001
+              protocol: TCP
+          
+          # 環境變數：從 ConfigMap 注入
+          envFrom:
+            - configMapRef:
+                name: microservices-config
+          
+          env:
+            - name: SERVICE_NAME
+              value: "user-service"
+            - name: SERVICE_PORT
+              value: "8001"
+            # Pod 資訊（可用於日誌）
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          
+          # 資源限制（業界必須設定）
+          resources:
+            requests:
+              cpu: "100m"      # 0.1 CPU
+              memory: "128Mi"
+            limits:
+              cpu: "500m"      # 0.5 CPU
+              memory: "256Mi"
+          
+          # 存活探針：檢查容器是否活著
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          
+          # 就緒探針：檢查容器是否準備好接收流量
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          
+          # 啟動探針：給應用足夠時間啟動
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+      
+      # 優雅終止時間
+      terminationGracePeriodSeconds: 30
+      
+      # 重啟策略
+      restartPolicy: Always

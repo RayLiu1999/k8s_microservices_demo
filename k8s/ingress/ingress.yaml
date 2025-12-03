@@ -1,0 +1,99 @@
+# Ingress - 外部訪問入口
+#
+# Ingress 的作用：
+# 1. 提供外部訪問入口
+# 2. 路由規則：根據路徑分發到不同服務
+# 3. TLS 終止：HTTPS 處理
+# 4. 基於域名的虛擬主機
+#
+# 注意：需要 Ingress Controller（OrbStack 內建 Traefik）
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: microservices-ingress
+  namespace: microservices
+  labels:
+    app: microservices
+  annotations:
+    # Nginx Ingress 註解（如果使用 nginx-ingress）
+    # nginx.ingress.kubernetes.io/rewrite-target: /
+    # Traefik 註解（OrbStack 預設使用）
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  # Ingress Class（根據你的 Ingress Controller 設定）
+  ingressClassName: traefik  # OrbStack 使用 traefik
+  
+  rules:
+    # 基於路徑的路由
+    - host: microservices.local
+      http:
+        paths:
+          - path: /users
+            pathType: Prefix
+            backend:
+              service:
+                name: user-service
+                port:
+                  number: 8001
+          
+          - path: /products
+            pathType: Prefix
+            backend:
+              service:
+                name: product-service
+                port:
+                  number: 8002
+          
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: order-service
+                port:
+                  number: 8003
+---
+# 或者使用 NodePort 直接暴露服務（開發環境更簡單）
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service-nodeport
+  namespace: microservices
+spec:
+  type: NodePort
+  selector:
+    app: user-service
+  ports:
+    - port: 8001
+      targetPort: 8001
+      nodePort: 30001  # 可通過 localhost:30001 訪問
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-service-nodeport
+  namespace: microservices
+spec:
+  type: NodePort
+  selector:
+    app: product-service
+  ports:
+    - port: 8002
+      targetPort: 8002
+      nodePort: 30002
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service-nodeport
+  namespace: microservices
+spec:
+  type: NodePort
+  selector:
+    app: order-service
+  ports:
+    - port: 8003
+      targetPort: 8003
+      nodePort: 30003

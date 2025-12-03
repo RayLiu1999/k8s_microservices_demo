@@ -1,0 +1,14 @@
+# Kubernetes Namespace
+# 
+# 業界實踐：
+# - 每個專案/環境使用獨立的 namespace
+# - 方便資源管理和隔離
+# - 可以設定 ResourceQuota 和 LimitRange
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: microservices
+  labels:
+    name: microservices
+    environment: development

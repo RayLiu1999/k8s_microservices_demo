@@ -1,0 +1,27 @@
+# User Service - Kubernetes Service
+#
+# Service 的作用：
+# 1. 服務發現：提供穩定的 DNS 名稱
+# 2. 負載均衡：將流量分發到多個 Pod
+# 3. 抽象化：隱藏 Pod 的實際 IP
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: microservices
+  labels:
+    app: user-service
+spec:
+  # ClusterIP：只在集群內部可訪問
+  type: ClusterIP
+  
+  # 選擇器：匹配哪些 Pod
+  selector:
+    app: user-service
+  
+  ports:
+    - name: http
+      port: 8001         # Service 端口
+      targetPort: 8001   # Pod 端口
+      protocol: TCP

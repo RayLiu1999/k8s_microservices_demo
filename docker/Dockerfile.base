@@ -1,0 +1,51 @@
+# 通用 Dockerfile for Python 微服務
+# 
+# 業界最佳實踐：
+# 1. 使用多階段構建減少映像大小
+# 2. 使用非 root 用戶運行
+# 3. 使用 .dockerignore 排除不需要的檔案
+# 4. 固定基礎映像版本
+
+FROM python:3.11-slim as builder
+
+# 設定工作目錄
+WORKDIR /app
+
+# 安裝依賴到獨立層（利用 Docker 快取）
+COPY requirements.txt .
+RUN pip install --no-cache-dir --user -r requirements.txt
+
+# ============================================================
+# 生產環境映像
+# ============================================================
+FROM python:3.11-slim as production
+
+# 安全性：創建非 root 用戶
+RUN groupadd -r appgroup && useradd -r -g appgroup appuser
+
+# 設定工作目錄
+WORKDIR /app
+
+# 從 builder 階段複製已安裝的依賴
+COPY --from=builder /root/.local /home/appuser/.local
+
+# 複製應用程式碼
+COPY app.py .
+
+# 設定環境變數
+ENV PATH=/home/appuser/.local/bin:$PATH
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# 切換到非 root 用戶
+USER appuser
+
+# 暴露端口（這只是文檔說明，實際端口由 CMD 決定）
+EXPOSE 8000
+
+# 健康檢查
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
+# 啟動命令
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
