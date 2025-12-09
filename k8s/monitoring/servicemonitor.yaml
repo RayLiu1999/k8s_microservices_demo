@@ -1,0 +1,98 @@
+# ServiceMonitor - 讓 Prometheus 自動發現並監控微服務
+#
+# ServiceMonitor 是 Prometheus Operator 提供的 CRD
+# 它會告訴 Prometheus 要監控哪些服務的 /metrics 端點
+#
+# 這是生產環境中監控自定義應用程式的標準做法
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: user-service-monitor
+  namespace: monitoring
+  labels:
+    app: user-service
+    release: prometheus  # 需要這個 label 讓 Prometheus 發現
+spec:
+  # 要監控的服務所在的 namespace
+  namespaceSelector:
+    matchNames:
+      - microservices
+  
+  # 選擇要監控的服務
+  selector:
+    matchLabels:
+      app: user-service
+  
+  # 監控端點配置
+  endpoints:
+    - port: http  # Service 中定義的 port 名稱
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: product-service-monitor
+  namespace: monitoring
+  labels:
+    app: product-service
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames:
+      - microservices
+  selector:
+    matchLabels:
+      app: product-service
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: order-service-monitor
+  namespace: monitoring
+  labels:
+    app: order-service
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames:
+      - microservices
+  selector:
+    matchLabels:
+      app: order-service
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+---
+# Redis ServiceMonitor
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: redis-monitor
+  namespace: monitoring
+  labels:
+    app: redis
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames:
+      - microservices
+  selector:
+    matchLabels:
+      app: redis
+  endpoints:
+    - port: redis
+      interval: 30s

@@ -1,0 +1,78 @@
+# Resource Quota - 資源配額
+#
+# ResourceQuota 限制整個 Namespace 可以使用的資源總量
+# 這是多團隊/多租戶環境必備的配置
+#
+# 用途：
+# - 防止某個團隊/服務吃掉整個 cluster 資源
+# - 成本控制
+# - 資源規劃
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: microservices-quota
+  namespace: microservices
+spec:
+  hard:
+    # CPU 限制
+    requests.cpu: "4"        # 總共可以請求 4 核心
+    limits.cpu: "8"          # 總共可以使用 8 核心
+    
+    # 記憶體限制
+    requests.memory: 4Gi     # 總共可以請求 4GB
+    limits.memory: 8Gi       # 總共可以使用 8GB
+    
+    # Pod 數量限制
+    pods: "20"               # 最多 20 個 Pod
+    
+    # Service 數量
+    services: "10"
+    
+    # ConfigMap 和 Secret 數量
+    configmaps: "20"
+    secrets: "20"
+    
+    # PVC 數量和總大小
+    persistentvolumeclaims: "10"
+    requests.storage: 50Gi
+
+---
+# LimitRange - 預設資源限制
+#
+# LimitRange 為 Pod/Container 設定預設的資源請求/限制
+# 當 Pod 沒有指定資源時，會套用這些預設值
+#
+# 這是生產環境的最佳實踐，確保每個 Pod 都有資源限制
+
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: microservices-limits
+  namespace: microservices
+spec:
+  limits:
+    # Container 級別的限制
+    - type: Container
+      # 預設資源請求
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      # 預設資源限制
+      default:
+        cpu: 500m
+        memory: 512Mi
+      # 最小資源（低於這個會被拒絕）
+      min:
+        cpu: 50m
+        memory: 64Mi
+      # 最大資源（超過這個會被拒絕）
+      max:
+        cpu: 2
+        memory: 2Gi
+    
+    # Pod 級別的限制
+    - type: Pod
+      max:
+        cpu: 4
+        memory: 4Gi

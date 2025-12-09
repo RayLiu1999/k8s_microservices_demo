@@ -1,0 +1,100 @@
+# Loki Stack Helm Values
+# 用於 Loki + Promtail 的日誌收集系統
+#
+# Loki 是 Grafana 出品的輕量級日誌系統
+# 比 ELK 資源消耗少很多，非常適合本地練習
+
+# Loki 配置
+loki:
+  enabled: true
+  isDefault: true
+  
+  # 單機模式配置（本地練習用）
+  loki:
+    auth_enabled: false
+    
+    commonConfig:
+      replication_factor: 1
+    
+    storage:
+      type: filesystem
+    
+    schemaConfig:
+      configs:
+        - from: "2024-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: loki_index_
+            period: 24h
+  
+  # 資源限制
+  singleBinary:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  
+  # 持久化（本地練習可以關閉）
+  persistence:
+    enabled: false
+
+# Promtail 配置（日誌收集器）
+promtail:
+  enabled: true
+  
+  config:
+    # 抓取配置
+    snippets:
+      # 自動發現 Kubernetes Pod 日誌
+      pipelineStages:
+        - cri: {}
+        - multiline:
+            firstline: '^\d{4}-\d{2}-\d{2}'
+            max_wait_time: 3s
+      
+      # 添加額外的標籤
+      extraRelabelConfigs:
+        - action: replace
+          source_labels:
+            - __meta_kubernetes_pod_node_name
+          target_label: node_name
+        - action: replace
+          source_labels:
+            - __meta_kubernetes_namespace
+          target_label: namespace
+        - action: replace
+          source_labels:
+            - __meta_kubernetes_pod_name
+          target_label: pod
+        - action: replace
+          source_labels:
+            - __meta_kubernetes_pod_container_name
+          target_label: container
+  
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+# Grafana 配置（使用 prometheus-stack 的 Grafana）
+grafana:
+  enabled: false  # 我們使用 prometheus-stack 的 Grafana
+
+# 其他組件（本地練習不需要）
+fluent-bit:
+  enabled: false
+  
+logstash:
+  enabled: false
+  
+filebeat:
+  enabled: false

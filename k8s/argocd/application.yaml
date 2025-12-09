@@ -1,0 +1,84 @@
+# ArgoCD Application - 微服務專案
+#
+# ArgoCD Application 定義了要同步的 Git 倉庫和目標集群
+# 這是 GitOps 的核心：所有部署都由 Git 驅動
+#
+# 注意：需要先安裝 ArgoCD
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: microservices
+  namespace: argocd
+  # 當 Application 被刪除時，也刪除相關資源
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # ArgoCD 專案（預設為 default）
+  project: default
+  
+  # 來源配置：Git 倉庫
+  source:
+    # 如果你有 Git repo，改成你的 repo URL
+    # 本地練習可以使用 file:// 路徑或先 push 到 GitHub
+    repoURL: https://github.com/YOUR_USERNAME/k8s_microservices_demo.git
+    targetRevision: HEAD
+    path: k8s  # k8s 配置所在的目錄
+    
+    # 使用 Kustomize 或 plain YAML
+    directory:
+      recurse: true
+      include: '{base/*,deployments/*,services/*,configmaps/*}'
+  
+  # 目標集群
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: microservices
+  
+  # 同步策略
+  syncPolicy:
+    automated:
+      # 自動同步
+      prune: true      # 自動刪除不在 Git 中的資源
+      selfHeal: true   # 自動修復 drift（手動修改會被還原）
+      allowEmpty: false
+    
+    # 同步選項
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    
+    # 重試策略
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+---
+# ArgoCD Application - 監控堆疊
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  
+  source:
+    repoURL: https://github.com/YOUR_USERNAME/k8s_microservices_demo.git
+    targetRevision: HEAD
+    path: k8s/monitoring
+  
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

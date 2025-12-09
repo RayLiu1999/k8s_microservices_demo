@@ -1,0 +1,82 @@
+# Pod Disruption Budget (PDB)
+#
+# PDB 是生產環境必備的配置！
+# 它確保在維護、升級、節點故障時，始終保持最少數量的 Pod 運行
+#
+# 用途：
+# - 防止 kubectl drain 時服務全掛
+# - 確保 cluster autoscaler 縮容時服務可用
+# - 滾動更新時的可用性保障
+#
+# 重要規則：
+# - minAvailable 和 maxUnavailable 只能設一個
+# - minAvailable: 最少要有多少 Pod 可用
+# - maxUnavailable: 最多可以有多少 Pod 不可用
+
+---
+# User Service PDB
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: user-service-pdb
+  namespace: microservices
+  labels:
+    app: user-service
+spec:
+  # 至少要有 1 個 Pod 可用
+  minAvailable: 1
+  
+  # 或者用百分比：minAvailable: "50%"
+  # 或者用 maxUnavailable: 1
+  
+  selector:
+    matchLabels:
+      app: user-service
+
+---
+# Product Service PDB
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: product-service-pdb
+  namespace: microservices
+  labels:
+    app: product-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: product-service
+
+---
+# Order Service PDB
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: order-service-pdb
+  namespace: microservices
+  labels:
+    app: order-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: order-service
+
+---
+# Redis PDB（快取服務）
+# Redis 是單副本，所以設 maxUnavailable: 0
+# 這代表不允許主動中斷（維護時需要先處理資料遷移）
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: redis-pdb
+  namespace: microservices
+  labels:
+    app: redis
+spec:
+  # Redis 單副本情況下，不允許主動中斷
+  maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: redis

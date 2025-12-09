@@ -1,0 +1,131 @@
+# Prometheus Stack Helm Values
+# 用於 kube-prometheus-stack Helm chart 的自訂配置
+#
+# 這是生產級監控的核心配置
+
+# Grafana 配置
+grafana:
+  enabled: true
+  adminPassword: "admin123"  # 本地練習用，生產環境請用 Secret
+  
+  # 持久化存儲
+  persistence:
+    enabled: false  # 本地練習不需要持久化
+  
+  # Ingress 配置
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - grafana.local
+    path: /
+  
+  # 預設 Dashboard
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: 'default'
+          orgId: 1
+          folder: ''
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/default
+
+# Prometheus 配置
+prometheus:
+  enabled: true
+  
+  prometheusSpec:
+    # 資源限制（本地練習用較小的值）
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 100m
+      limits:
+        memory: 512Mi
+        cpu: 500m
+    
+    # 資料保留時間
+    retention: 7d
+    
+    # 監控所有 namespace
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    
+    # 抓取配置
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+
+  # Prometheus Ingress
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - prometheus.local
+    paths:
+      - /
+
+# AlertManager 配置
+alertmanager:
+  enabled: true
+  
+  alertmanagerSpec:
+    resources:
+      requests:
+        memory: 64Mi
+        cpu: 10m
+      limits:
+        memory: 128Mi
+        cpu: 100m
+  
+  # AlertManager Ingress
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - alertmanager.local
+    paths:
+      - /
+
+# Node Exporter（收集節點指標）
+nodeExporter:
+  enabled: true
+
+# Kube State Metrics（收集 K8s 物件狀態）
+kubeStateMetrics:
+  enabled: true
+
+# 預設規則
+defaultRules:
+  create: true
+  rules:
+    alertmanager: true
+    etcd: false  # OrbStack 不需要
+    configReloaders: true
+    general: true
+    k8s: true
+    kubeApiserverAvailability: true
+    kubeApiserverBurnrate: true
+    kubeApiserverHistogram: true
+    kubeApiserverSlos: true
+    kubeControllerManager: false  # OrbStack 不需要
+    kubelet: true
+    kubeProxy: false  # OrbStack 不需要
+    kubePrometheusGeneral: true
+    kubePrometheusNodeRecording: true
+    kubernetesApps: true
+    kubernetesResources: true
+    kubernetesStorage: true
+    kubernetesSystem: true
+    kubeSchedulerAlerting: false  # OrbStack 不需要
+    kubeSchedulerRecording: false
+    kubeStateMetrics: true
+    network: true
+    node: true
+    nodeExporterAlerting: true
+    nodeExporterRecording: true
+    prometheus: true
+    prometheusOperator: true

@@ -1,0 +1,9 @@
+# Monitoring Namespace
+# 所有監控相關的資源都部署在這個 namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    name: monitoring
+    purpose: observability
